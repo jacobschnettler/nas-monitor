@@ -12,23 +12,20 @@ function sendStatus(req, res) {
 
 async function fetchPayload() {
   try {
-    // Get temperature, CPU load, and disk usage
-    const [tempData, cpuData, diskData] = await Promise.all([
-      si.cpuTemperature(),
-      si.currentLoad(),
-      si.fsSize()
-    ]);
+    const tempData = await si.cpuTemperature();
+    const loadData = await si.currentLoad();
+    const disks = await si.fsSize();
 
-    // Calculate disk usage % (average if multiple disks)
-    const diskPercent =
-      diskData.length > 0
-        ? diskData.reduce((a, b) => a + b.use, 0) / diskData.length
-        : 0;
+    const temp = tempData.main || 0;
+    const cpu = loadData.currentload || 0;
+
+    const rootDisk = disks.find(d => d.mount === '/');
+    const disk = rootDisk ? rootDisk.use : (disks[0]?.use || 0);
 
     return {
-      temp: tempData.main || 0,        // °C
-      cpu: cpuData.currentload || 0,   // %
-      disk: diskPercent.toFixed(1)     // %
+      temp: parseFloat(temp.toFixed(1)),
+      cpu: parseFloat(cpu.toFixed(1)),
+      disk: parseFloat(disk.toFixed(1))
     };
   } catch (err) {
     console.error('Error fetching system info:', err);
